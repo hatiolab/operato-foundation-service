@@ -4,7 +4,7 @@ from dateutil.relativedelta import relativedelta
 import pytz
 
 
-CONSTRAINTS = [[0, 59], [0, 59], [0, 23], [1, 31], [0, 11], [0, 6]]
+CONSTRAINTS = [[0, 59], [0, 59], [0, 23], [1, 31], [1, 12], [0, 6]]
 
 # support leap year...not perfect
 MONTH_CONSTRAINTS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -12,18 +12,18 @@ MONTH_CONSTRAINTS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 PARSE_DEFAULTS = ["0", "*", "*", "*", "*", "*"]
 
 ALIASES = {
-    "jan": 0,
-    "feb": 1,
-    "mar": 2,
-    "apr": 3,
-    "may": 4,
-    "jun": 5,
-    "jul": 6,
-    "aug": 7,
-    "sep": 8,
-    "oct": 9,
-    "nov": 10,
-    "dec": 11,
+    "jan": 1,
+    "feb": 2,
+    "mar": 3,
+    "apr": 4,
+    "may": 5,
+    "jun": 6,
+    "jul": 7,
+    "aug": 8,
+    "sep": 9,
+    "oct": 10,
+    "nov": 11,
+    "dec": 12,
     "sun": 0,
     "mon": 1,
     "tue": 2,
@@ -37,7 +37,7 @@ TIME_UNITS = ["second", "minute", "hour", "dayOfMonth", "month", "dayOfWeek"]
 TIME_UNITS_LEN = len(TIME_UNITS)
 
 PRESETS = {
-    "@yearly": "0 0 0 1 0 *",
+    "@yearly": "0 0 0 1 1 *",
     "@monthly": "0 0 0 1 * *",
     "@weekly": "0 0 0 * * 0",
     "@daily": "0 0 0 * * *",
@@ -172,7 +172,7 @@ class CronTime:
         last_wrong_month = None
         for idx in range(len(months)):
             m = months[idx]
-            con = MONTH_CONSTRAINTS[int(m)]
+            con = MONTH_CONSTRAINTS[int(m) - 1]
 
             for jj in range(len(dom)):
                 day = dom[jj]
@@ -184,7 +184,7 @@ class CronTime:
                 print(f"Month '{m}' is limited to '{con}' days.")
 
         if not ok:
-            not_ok_con = MONTH_CONSTRAINTS[int(last_wrong_month)]
+            not_ok_con = MONTH_CONSTRAINTS[int(last_wrong_month) - 1]
             for kk in range(len(dom)):
                 not_ok_day = dom[kk]
                 if not_ok_day > not_ok_con:
@@ -244,7 +244,7 @@ class CronTime:
             #     )
 
             if (
-                not date.month - 1 in self.time_units["month"]
+                not date.month in self.time_units["month"]
                 and len(self.time_units["month"].keys()) != 12
             ):
                 date += relativedelta(months=1)

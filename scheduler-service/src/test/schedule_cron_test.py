@@ -21,9 +21,9 @@ class ScheduleCronTest(TestCase):
             CronTime("* * * * *")
             CronTime("0-10 * * * * *")
             CronTime("0-10 0-10 * * * *")
-            CronTime("0-10 0-10 1-10 1-10 0-6 0-1")
+            CronTime("0-10 0-10 1-10 1-10 1-7 0-1")
             CronTime("0,10 0,10 * * * *")
-            CronTime("0,10 0,10 1,10 1,10 0,6 0,1")
+            CronTime("0,10 0,10 1,10 1,10 1,7 0,1")
         except Exception as ex:
             self.fail(f"test_no_exceptions_1 raised Exception: {ex}")
 
@@ -204,7 +204,7 @@ class ScheduleCronTest(TestCase):
         self.assertEqual(cron_time_1.time_units, cron_time_2.time_units)
 
         cron_time_1 = CronTime("@yearly")
-        cron_time_2 = CronTime("0 0 0 1 0 *")
+        cron_time_2 = CronTime("0 0 0 1 1 *")
         self.assertEqual(cron_time_1.time_units, cron_time_2.time_units)
 
     """
@@ -530,7 +530,7 @@ class ScheduleCronTest(TestCase):
 
     def test_crontimer_internal_18(self):
         tz = pytz.timezone("Asia/Seoul")
-        cron_time = CronTime("*/15 * * 6-11 *")
+        cron_time = CronTime("*/15 * * 7-12 *")
         prev_date_1 = datetime(2018, 3, 31, 0, 0, tzinfo=pytz.utc)
         prev_date_1 = prev_date_1.astimezone(tz)
         next_date_1 = cron_time.get_next(prev_date_1, "UTC")
@@ -574,6 +574,49 @@ class ScheduleCronTest(TestCase):
             next_date.timestamp(),
             datetime(2019, 8, 1, 8, 0, tzinfo=pytz.utc).timestamp(),
         )
+
+    """
+    MONTH FIELD (1-12, as in standard cron)
+
+    """
+
+    def assert_runs(self, source, start, expected, zone="Asia/Seoul"):
+        date = pytz.timezone(zone).localize(datetime.fromisoformat(start))
+        actual = []
+        for _ in expected:
+            date = CronTime(source, zone).get_next(date, zone)
+            actual.append(date.strftime("%Y-%m-%d %H:%M"))
+        self.assertEqual(actual, expected)
+
+    def test_month_quarterly(self):
+        self.assert_runs(
+            "0 9 1 1,4,7,10 *",
+            "2026-12-25T16:31",
+            ["2027-01-01 09:00", "2027-04-01 09:00", "2027-07-01 09:00", "2027-10-01 09:00", "2028-01-01 09:00"],
+        )
+
+    def test_month_each_number_and_name(self):
+        names = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+        for number, name in enumerate(names, start=1):
+            for field in (str(number), name):
+                with self.subTest(field=field):
+                    self.assert_runs(f"0 0 1 {field} *", "2026-12-31T23:59", [f"2027-{number:02d}-01 00:00"])
+
+    def test_month_december_and_year_end(self):
+        self.assert_runs("30 23 31 12 *", "2026-12-25T00:00", ["2026-12-31 23:30", "2027-12-31 23:30"])
+
+    def test_month_yearly_preset(self):
+        self.assert_runs("@yearly", "2026-12-25T00:00", ["2027-01-01 00:00", "2028-01-01 00:00"])
+
+    def test_month_step_and_length(self):
+        self.assert_runs("0 0 1 */6 *", "2026-12-25T00:00", ["2027-01-01 00:00", "2027-07-01 00:00"])
+        self.assert_runs("0 0 29 2 *", "2026-12-25T00:00", ["2028-02-29 00:00"])
+        self.assert_runs("0 0 30 4 *", "2026-12-25T00:00", ["2027-04-30 00:00"])
+
+    def test_month_out_of_range(self):
+        for field in ("0", "13", "0-6"):
+            with self.subTest(field=field), self.assertRaises(Exception):
+                CronTime(f"0 0 1 {field} *")
 
 
 if __name__ == "__main__":
