@@ -618,6 +618,48 @@ class ScheduleCronTest(TestCase):
             with self.subTest(field=field), self.assertRaises(Exception):
                 CronTime(f"0 0 1 {field} *")
 
+    """
+    DAY OF WEEK FIELD (0-6, Sunday is 0)
+
+    """
+
+    def test_weekday_each_number_and_name(self):
+        # 2026-12-27 is a Sunday
+        names = "sun mon tue wed thu fri sat".split()
+        for number, name in enumerate(names):
+            for field in (str(number), name):
+                with self.subTest(field=field):
+                    first, second = 27 + number, 27 + number + 7
+                    days = [
+                        (datetime(2026, 12, 1) + timedelta(days=day - 1)).strftime("%Y-%m-%d 09:00")
+                        for day in (first, second)
+                    ]
+                    self.assert_runs(f"0 9 * * {field}", "2026-12-26T12:00", days)
+
+    def test_weekday_weekly_preset(self):
+        self.assert_runs("@weekly", "2026-12-25T12:00", ["2026-12-27 00:00", "2027-01-03 00:00"])
+
+    def test_weekday_weekends_preset(self):
+        self.assert_runs("@weekends", "2026-12-25T12:00", ["2026-12-26 00:00", "2026-12-27 00:00", "2027-01-02 00:00"])
+
+    def test_weekday_sunday_in_list_and_range(self):
+        self.assert_runs("0 9 * * 0,3", "2026-12-25T12:00", ["2026-12-27 09:00", "2026-12-30 09:00"])
+        self.assert_runs("0 9 * * 0-1", "2026-12-25T12:00", ["2026-12-27 09:00", "2026-12-28 09:00", "2027-01-03 09:00"])
+
+    def test_weekday_weekdays_skip_sunday(self):
+        self.assert_runs("0 9 * * 1-5", "2026-12-25T12:00", ["2026-12-28 09:00", "2026-12-29 09:00"])
+
+    def test_weekday_sunday_or_day_of_month(self):
+        self.assert_runs("0 9 1 * 0", "2026-12-25T12:00", ["2026-12-27 09:00", "2027-01-01 09:00", "2027-01-03 09:00"])
+
+    def test_weekday_sunday_across_dst(self):
+        # Clocks go forward on Sunday 2027-03-14 in New York
+        self.assert_runs("0 9 * * 0", "2027-03-08T12:00", ["2027-03-14 09:00", "2027-03-21 09:00"], "America/New_York")
+
+    def test_weekday_sunday_run_inside_dst_gap(self):
+        # 02:30 does not exist that Sunday; it runs when the clock jumps
+        self.assert_runs("30 2 * * 0", "2027-03-08T12:00", ["2027-03-14 03:00", "2027-03-21 02:30"], "America/New_York")
+
 
 if __name__ == "__main__":
     main()

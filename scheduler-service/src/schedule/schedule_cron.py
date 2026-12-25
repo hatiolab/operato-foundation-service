@@ -261,7 +261,7 @@ class CronTime:
                 not (date.day in self.time_units["dayOfMonth"])
                 and len(self.time_units["dayOfMonth"].keys()) != 31
                 and not (
-                    date.isoweekday() in self.time_units["dayOfWeek"]
+                    self.day_of_week(date) in self.time_units["dayOfWeek"]
                     and len(self.time_units["dayOfWeek"].keys()) != 7
                 )
             ):
@@ -277,7 +277,7 @@ class CronTime:
                 continue
 
             if (
-                not date.isoweekday() in self.time_units["dayOfWeek"]
+                not self.day_of_week(date) in self.time_units["dayOfWeek"]
                 and len(self.time_units["dayOfWeek"].keys()) != 7
                 and not (
                     date.day in self.time_units["dayOfMonth"]
@@ -382,6 +382,11 @@ class CronTime:
 
         return date
 
+    @staticmethod
+    def day_of_week(date):
+        # cron counts Sunday as 0; isoweekday() counts it as 7
+        return date.isoweekday() % 7
+
     def fowardDSTJump(self, expected_hour, expected_minute, actual_date):
         actual_hour = actual_date.hour
         actual_mintue = actual_date.minute
@@ -434,7 +439,7 @@ class CronTime:
         if (
             date.month in self.time_units["month"]
             and date.day in self.time_units["dayOfMonth"]
-            and date.isoweekday() in self.time_units["dayOfWeek"]
+            and self.day_of_week(date) in self.time_units["dayOfWeek"]
         ):
             return (
                 self.check_time_in_skipped_range(
